@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mammal Tracker – Genting Nature Adventure</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&family=Space+Mono:wght@700&display=swap');
+:root {
+  --night:#0d1409; --thicket:#1a2810; --earth:#3b2a10;
+  --amber:#c97b1a; --claw:#d94f2a; --track:#8fba3c;
+  --fog:#a8b89a; --bone:#ede8dd; --white:#ffffff; --pelt:#4e3a1c;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Inter',sans-serif;background:var(--night);color:var(--bone);min-height:100vh;}
+.screen{display:none;min-height:100vh;}
+.screen.active{display:flex;flex-direction:column;}
+
+/* WELCOME */
+#screen-welcome{align-items:center;justify-content:center;text-align:center;padding:2rem;
+  background:radial-gradient(ellipse at 20% 80%,rgba(59,42,16,.55) 0%,transparent 55%),
+  radial-gradient(ellipse at 80% 10%,rgba(26,40,16,.6) 0%,transparent 50%),
+  repeating-linear-gradient(105deg,rgba(255,255,255,.01) 0px,rgba(255,255,255,.01) 1px,transparent 1px,transparent 60px),
+  var(--night);}
+.welcome-badge{display:inline-block;background:var(--claw);color:var(--white);font-family:'Space Mono',monospace;font-size:.65rem;letter-spacing:.2em;text-transform:uppercase;padding:.3rem 1rem;border-radius:2px;margin-bottom:1.5rem;font-weight:700;}
+.welcome-title{font-family:'Bebas Neue',sans-serif;font-size:clamp(4rem,12vw,7rem);line-height:.88;letter-spacing:.03em;color:var(--white);margin-bottom:.6rem;}
+.welcome-title span{color:var(--amber);display:block;}
+.welcome-sub{font-family:'Space Mono',monospace;font-size:.75rem;color:var(--fog);letter-spacing:.12em;text-transform:uppercase;margin-bottom:2rem;}
+.welcome-desc{max-width:440px;margin:0 auto 2.5rem;font-size:1rem;color:rgba(168,184,154,.85);line-height:1.7;}
+.scratch{width:80px;height:6px;margin:0 auto 2rem;background:repeating-linear-gradient(90deg,var(--claw) 0px,var(--claw) 3px,transparent 3px,transparent 8px,var(--amber) 8px,var(--amber) 11px,transparent 11px,transparent 16px,var(--claw) 16px,var(--claw) 19px,transparent 19px,transparent 24px);opacity:.8;}
+.stats-row{display:flex;gap:2.5rem;justify-content:center;margin-bottom:3rem;}
+.stat{display:flex;flex-direction:column;align-items:center;}
+.stat-n{font-family:'Bebas Neue',sans-serif;font-size:3rem;color:var(--amber);line-height:1;}
+.stat-l{font-family:'Space Mono',monospace;font-size:.6rem;color:var(--fog);letter-spacing:.12em;text-transform:uppercase;margin-top:.2rem;}
+.btn-start{background:var(--claw);color:var(--white);font-family:'Bebas Neue',sans-serif;font-size:1.6rem;letter-spacing:.12em;padding:.9rem 2.8rem;border:none;border-radius:3px;cursor:pointer;transition:background .2s,transform .15s,box-shadow .2s;text-transform:uppercase;}
+.btn-start:hover{background:#e0622e;transform:translateY(-3px);box-shadow:0 10px 30px rgba(217,79,42,.45);}
+.features-row{display:flex;gap:1.5rem;justify-content:center;flex-wrap:wrap;margin-bottom:2.5rem;}
+.feature-pill{display:flex;align-items:center;gap:.4rem;background:rgba(26,40,16,.7);border:1px solid rgba(201,123,26,.25);border-radius:20px;padding:.35rem .85rem;font-family:'Space Mono',monospace;font-size:.62rem;letter-spacing:.08em;color:var(--fog);text-transform:uppercase;}
+.feature-pill span{color:var(--amber);}
+
+/* GAME HEADER */
+.game-header{width:100%;background:rgba(13,20,9,.96);backdrop-filter:blur(8px);border-bottom:1px solid rgba(201,123,26,.25);padding:.85rem 1.5rem;display:flex;align-items:center;gap:1rem;position:sticky;top:0;z-index:50;}
+.hdr-logo{font-family:'Bebas Neue',sans-serif;font-size:1.2rem;color:var(--amber);letter-spacing:.08em;white-space:nowrap;}
+.hdr-progress{flex:1;display:flex;align-items:center;gap:.75rem;}
+.progress-track{flex:1;height:5px;background:rgba(255,255,255,.08);border-radius:3px;overflow:hidden;}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--pelt),var(--amber));border-radius:3px;transition:width .4s ease;width:0%;}
+.hdr-qcount{font-family:'Space Mono',monospace;font-size:.7rem;color:var(--fog);white-space:nowrap;}
+.hdr-score{font-family:'Space Mono',monospace;font-size:.8rem;font-weight:700;color:var(--amber);white-space:nowrap;}
+.btn-quit{background:transparent;color:var(--fog);font-family:'Space Mono',monospace;font-size:.65rem;letter-spacing:.1em;text-transform:uppercase;padding:.35rem .75rem;border:1px solid rgba(168,184,154,.3);border-radius:3px;cursor:pointer;white-space:nowrap;transition:border-color .2s,color .2s;}
+.btn-quit:hover{border-color:var(--claw);color:var(--claw);}
+.timer-wrap{position:relative;width:44px;height:44px;flex-shrink:0;}
+.timer-wrap svg{width:44px;height:44px;transform:rotate(-90deg);}
+.t-bg{fill:none;stroke:rgba(255,255,255,.08);stroke-width:4;}
+.t-fg{fill:none;stroke:var(--amber);stroke-width:4;stroke-linecap:round;stroke-dasharray:107;stroke-dashoffset:0;transition:stroke-dashoffset 1s linear,stroke .3s;}
+.timer-num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue',sans-serif;font-size:1.2rem;color:var(--white);}
+.timer-danger .t-fg{stroke:var(--claw);}
+.timer-danger .timer-num{color:var(--claw);}
+
+/* GAME BODY */
+.game-body{width:100%;max-width:860px;margin:0 auto;padding:1.8rem 1.4rem 4rem;display:flex;flex-direction:column;gap:1.6rem;}
+.q-eyebrow{font-family:'Space Mono',monospace;font-size:.65rem;color:var(--amber);letter-spacing:.15em;text-transform:uppercase;}
+.q-text{font-family:'Bebas Neue',sans-serif;font-size:clamp(1.7rem,4.5vw,2.5rem);letter-spacing:.04em;color:var(--white);margin-top:.3rem;}
+.img-wrapper{position:relative;width:100%;max-width:560px;aspect-ratio:4/3;border-radius:6px;overflow:hidden;background:var(--thicket);border:1px solid rgba(201,123,26,.2);margin:0 auto;}
+.img-area{position:absolute;inset:0;}
+.img-partial{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .5s ease;opacity:1;display:block;}
+.img-full{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .5s ease;display:block;}
+.img-area.revealed .img-partial{opacity:0;}
+.img-area.revealed .img-full{opacity:1;}
+.img-placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6rem;color:var(--fog);font-family:'Space Mono',monospace;font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;text-align:center;padding:1rem;pointer-events:none;}
+.img-placeholder svg{opacity:.35;width:48px;height:48px;}
+.img-placeholder span{opacity:.45;}
+.img-tag{position:absolute;top:12px;left:12px;background:rgba(13,20,9,.75);color:var(--amber);font-family:'Space Mono',monospace;font-size:.6rem;letter-spacing:.15em;text-transform:uppercase;padding:.25rem .65rem;border-radius:2px;border:1px solid rgba(201,123,26,.4);transition:opacity .3s;}
+.flash-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .2s;}
+.flash-overlay.show{opacity:1;}
+.flash-label{font-family:'Bebas Neue',sans-serif;font-size:2.8rem;letter-spacing:.08em;padding:.5rem 1.5rem;border-radius:4px;background:rgba(13,20,9,.8);backdrop-filter:blur(6px);}
+.flash-label.correct{color:var(--track);border:2px solid var(--track);}
+.flash-label.wrong{color:var(--claw);border:2px solid var(--claw);}
+.flash-label.timeout{color:var(--amber);border:2px solid var(--amber);}
+.img-area.no-anim .img-partial,.img-area.no-anim .img-full{transition:none;}
+.options-grid{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;}
+.opt-btn{display:flex;align-items:center;gap:.75rem;padding:.85rem 1rem;background:rgba(26,40,16,.6);border:1px solid rgba(201,123,26,.2);border-radius:5px;color:var(--bone);font-family:'Inter',sans-serif;font-size:.9rem;font-weight:500;text-align:left;cursor:pointer;transition:background .15s,border-color .15s,transform .1s;}
+.opt-btn:hover:not(:disabled){background:rgba(59,42,16,.7);border-color:rgba(201,123,26,.5);transform:translateY(-1px);}
+.opt-btn:disabled{cursor:default;}
+.opt-btn.correct{background:rgba(143,186,60,.18);border-color:var(--track);color:var(--track);}
+.opt-btn.wrong{background:rgba(217,79,42,.18);border-color:var(--claw);color:var(--claw);}
+.opt-letter{display:flex;align-items:center;justify-content:center;width:28px;height:28px;flex-shrink:0;background:rgba(201,123,26,.15);border:1px solid rgba(201,123,26,.35);border-radius:3px;font-family:'Space Mono',monospace;font-size:.7rem;font-weight:700;color:var(--amber);}
+.opt-btn.correct .opt-letter{background:rgba(143,186,60,.25);border-color:var(--track);color:var(--track);}
+.opt-btn.wrong .opt-letter{background:rgba(217,79,42,.25);border-color:var(--claw);color:var(--claw);}
+.funfact{background:rgba(26,40,16,.5);border:1px solid rgba(201,123,26,.25);border-left:3px solid var(--amber);border-radius:5px;padding:1rem 1.1rem;opacity:0;transform:translateY(6px);transition:opacity .35s,transform .35s;pointer-events:none;}
+.funfact.show{opacity:1;transform:none;pointer-events:auto;}
+.ff-header{font-family:'Space Mono',monospace;font-size:.65rem;letter-spacing:.12em;text-transform:uppercase;color:var(--amber);margin-bottom:.5rem;}
+#ff-text{font-size:.88rem;line-height:1.65;color:var(--fog);}
+.btn-next{display:none;align-self:flex-end;background:var(--amber);color:var(--night);font-family:'Bebas Neue',sans-serif;font-size:1.4rem;letter-spacing:.1em;padding:.75rem 2rem;border:none;border-radius:4px;cursor:pointer;transition:background .2s,transform .1s;}
+.btn-next.show{display:block;}
+.btn-next:hover{background:#e08c20;transform:translateY(-2px);}
+
+/* QUIT MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(13,20,9,.85);backdrop-filter:blur(6px);z-index:200;align-items:center;justify-content:center;}
+.modal-overlay.show{display:flex;}
+.modal-box{background:var(--thicket);border:1px solid rgba(201,123,26,.35);border-radius:8px;padding:2rem 2.5rem;max-width:380px;width:90%;text-align:center;}
+.modal-icon{font-size:2.5rem;margin-bottom:.75rem;}
+.modal-title{font-family:'Bebas Neue',sans-serif;font-size:1.8rem;letter-spacing:.06em;color:var(--white);margin-bottom:.5rem;}
+.modal-msg{font-size:.9rem;color:var(--fog);line-height:1.6;margin-bottom:1.5rem;}
+.modal-btns{display:flex;gap:.75rem;justify-content:center;}
+.modal-btn-cancel{background:transparent;border:1px solid rgba(168,184,154,.35);color:var(--fog);font-family:'Bebas Neue',sans-serif;font-size:1.1rem;letter-spacing:.08em;padding:.6rem 1.4rem;border-radius:4px;cursor:pointer;transition:border-color .2s,color .2s;}
+.modal-btn-cancel:hover{border-color:var(--fog);color:var(--white);}
+.modal-btn-quit{background:var(--claw);border:none;color:var(--white);font-family:'Bebas Neue',sans-serif;font-size:1.1rem;letter-spacing:.08em;padding:.6rem 1.4rem;border-radius:4px;cursor:pointer;transition:background .2s;}
+.modal-btn-quit:hover{background:#e0622e;}
+
+/* SCORE SCREEN */
+#screen-score{align-items:center;justify-content:flex-start;padding:3rem 1.5rem;
+  background:radial-gradient(ellipse at 10% 90%,rgba(59,42,16,.5) 0%,transparent 50%),
+  radial-gradient(ellipse at 90% 5%,rgba(26,40,16,.5) 0%,transparent 50%),var(--night);}
+.score-inner{width:100%;max-width:540px;margin:0 auto;text-align:center;}
+.sc-badge{display:inline-block;background:var(--claw);color:var(--white);font-family:'Space Mono',monospace;font-size:.6rem;letter-spacing:.2em;text-transform:uppercase;padding:.3rem 1rem;border-radius:2px;margin-bottom:1rem;}
+.sc-emoji{font-size:3rem;margin-bottom:.5rem;}
+.sc-big{font-family:'Bebas Neue',sans-serif;font-size:clamp(4rem,14vw,7rem);color:var(--amber);line-height:1;}
+.sc-pct{font-family:'Space Mono',monospace;font-size:1rem;color:var(--fog);letter-spacing:.08em;margin-bottom:.5rem;}
+.sc-sub{font-size:.95rem;color:var(--fog);margin-bottom:1.5rem;}
+.sc-title{font-family:'Bebas Neue',sans-serif;font-size:2rem;letter-spacing:.06em;color:var(--white);margin-bottom:.5rem;}
+.sc-msg{font-size:.9rem;line-height:1.65;color:var(--fog);max-width:400px;margin:0 auto 2rem;}
+.bd-row{display:flex;gap:1rem;justify-content:center;margin-bottom:2rem;}
+.bd-item{flex:1;max-width:140px;background:rgba(26,40,16,.55);border:1px solid rgba(201,123,26,.2);border-radius:5px;padding:1rem;text-align:center;}
+.bd-num{font-family:'Bebas Neue',sans-serif;font-size:2.5rem;line-height:1;}
+.bd-num.cor{color:var(--track);}
+.bd-num.wrg{color:var(--claw);}
+.bd-label{font-family:'Space Mono',monospace;font-size:.6rem;color:var(--fog);text-transform:uppercase;letter-spacing:.1em;margin-top:.25rem;}
+.btn-retry{background:var(--claw);color:var(--white);font-family:'Bebas Neue',sans-serif;font-size:1.5rem;letter-spacing:.1em;padding:.85rem 2.5rem;border:none;border-radius:4px;cursor:pointer;transition:background .2s,transform .15s;}
+.btn-retry:hover{background:#e0622e;transform:translateY(-2px);}
+
+/* CROSSWORD */
+#screen-crossword{align-items:center;padding:0 0 3rem;
+  background:radial-gradient(ellipse at 15% 85%,rgba(59,42,16,.6) 0%,transparent 55%),
+  radial-gradient(ellipse at 85% 10%,rgba(26,40,16,.65) 0%,transparent 50%),var(--night);}
+.cw-body{width:100%;max-width:1000px;margin:0 auto;padding:1.5rem 1.2rem 2rem;display:flex;flex-direction:column;align-items:center;gap:1.4rem;}
+.cw-surprise{text-align:center;}
+.cw-surprise-badge{display:inline-block;background:var(--amber);color:var(--night);font-family:'Space Mono',monospace;font-size:.65rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase;padding:.3rem 1rem;border-radius:2px;margin-bottom:.8rem;}
+.cw-title{font-family:'Bebas Neue',sans-serif;font-size:clamp(2rem,7vw,3.5rem);letter-spacing:.05em;color:var(--white);margin-bottom:.3rem;}
+.cw-sub{font-family:'Space Mono',monospace;font-size:.7rem;color:var(--fog);letter-spacing:.1em;text-transform:uppercase;}
+
+/* GRID */
+.cw-grid-wrap{width:100%;overflow-x:auto;display:flex;justify-content:center;padding:.5rem 0;}
+.cw-grid{display:grid;gap:3px;}
+.cw-cell{width:36px;height:36px;position:relative;flex-shrink:0;}
+.cw-cell.empty{background:transparent;pointer-events:none;}
+.cw-cell.active{background:rgba(26,40,16,.9);border:1.5px solid rgba(201,123,26,.3);border-radius:3px;cursor:pointer;}
+.cw-cell.highlighted{background:rgba(201,123,26,.13);border-color:rgba(201,123,26,.55);}
+.cw-cell.hint-pending{background:rgba(217,79,42,.2);border-color:var(--claw);border-width:2px;cursor:crosshair;}
+.cw-cell.hint-pending:hover{background:rgba(217,79,42,.4);}
+.cw-cell.correct-cell{background:rgba(143,186,60,.18)!important;border-color:var(--track)!important;}
+@keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-4px);}75%{transform:translateX(4px);}}
+.cell-num{position:absolute;top:2px;left:3px;font-family:'Space Mono',monospace;font-size:.42rem;color:var(--amber);line-height:1;pointer-events:none;z-index:1;}
+.cell-input{position:absolute;inset:0;width:100%;height:100%;background:transparent;border:none;outline:none;text-align:center;font-family:'Bebas Neue',sans-serif;font-size:1.15rem;color:var(--bone);text-transform:uppercase;padding-top:5px;cursor:pointer;caret-color:transparent;}
+.cell-input.hint-fill{color:var(--amber);}
+.cell-input.confirmed{color:var(--track);pointer-events:none;}
+
+/* HINT MODAL */
+.hint-modal{display:none;position:fixed;inset:0;background:rgba(13,20,9,.88);backdrop-filter:blur(6px);z-index:300;align-items:center;justify-content:center;}
+.hint-modal.show{display:flex;}
+.hint-modal-box{background:var(--thicket);border:1px solid rgba(201,123,26,.4);border-radius:8px;padding:1.6rem 2rem;max-width:360px;width:90%;text-align:center;}
+.hint-modal-icon{font-size:2rem;margin-bottom:.6rem;}
+.hint-modal-title{font-family:'Bebas Neue',sans-serif;font-size:1.6rem;letter-spacing:.06em;color:var(--amber);margin-bottom:.4rem;}
+.hint-modal-msg{font-size:.85rem;color:var(--fog);line-height:1.6;margin-bottom:1.2rem;}
+.hint-modal-btn-cancel{background:transparent;border:1px solid rgba(168,184,154,.35);color:var(--fog);font-family:'Bebas Neue',sans-serif;font-size:1.1rem;letter-spacing:.08em;padding:.55rem 1.4rem;border-radius:4px;cursor:pointer;transition:border-color .2s,color .2s;}
+.hint-modal-btn-cancel:hover{border-color:var(--fog);color:var(--white);}
+
+/* CLUES */
+.cw-clues-wrap{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;}
+@media(max-width:580px){.cw-clues-wrap{grid-template-columns:1fr;}}
+.clue-section{background:rgba(26,40,16,.5);border:1px solid rgba(201,123,26,.2);border-radius:6px;padding:1rem 1.1rem;}
+.clue-dir-label{font-family:'Space Mono',monospace;font-size:.6rem;letter-spacing:.15em;text-transform:uppercase;color:var(--amber);margin-bottom:.65rem;}
+.clue-item{display:flex;gap:.5rem;margin-bottom:.6rem;font-size:.82rem;line-height:1.5;color:var(--fog);cursor:pointer;padding:.25rem .4rem;border-radius:3px;transition:background .15s,color .15s;}
+.clue-item:hover{background:rgba(201,123,26,.1);color:var(--bone);}
+.clue-item.active-clue{background:rgba(201,123,26,.15);color:var(--bone);border-left:2px solid var(--amber);padding-left:.6rem;}
+.clue-item.done-clue{color:rgba(143,186,60,.5);text-decoration:line-through;pointer-events:none;}
+.clue-num{font-family:'Space Mono',monospace;font-size:.7rem;font-weight:700;color:var(--amber);flex-shrink:0;min-width:18px;}
+.clue-item.done-clue .clue-num{color:rgba(143,186,60,.5);}
+
+/* ACTION BUTTONS */
+.cw-actions{display:flex;gap:.75rem;flex-wrap:wrap;justify-content:center;}
+.cw-btn{font-family:'Bebas Neue',sans-serif;font-size:1.2rem;letter-spacing:.1em;padding:.6rem 1.5rem;border-radius:4px;cursor:pointer;transition:background .2s,transform .1s;border:none;}
+.cw-btn-hint{background:rgba(59,42,16,.9);color:var(--amber);border:1px solid rgba(201,123,26,.4);}
+.cw-btn-hint:hover:not(:disabled){background:rgba(78,58,28,.9);transform:translateY(-1px);}
+.cw-btn-hint:disabled{opacity:.35;cursor:default;}
+.cw-btn-check{background:var(--amber);color:var(--night);}
+.cw-btn-check:hover{background:#e08c20;transform:translateY(-1px);}
+.cw-btn-done{background:var(--track);color:var(--night);}
+.cw-btn-done:hover{background:#a0d445;transform:translateY(-1px);}
+.hint-counter{font-family:'Space Mono',monospace;font-size:.65rem;color:var(--fog);letter-spacing:.08em;text-align:center;margin-top:-.4rem;}
+.hint-counter span{color:var(--amber);}
+
+/* RESULT BANNER */
+.cw-result{background:rgba(26,40,16,.7);border:1px solid rgba(201,123,26,.3);border-left:3px solid var(--amber);border-radius:5px;padding:1rem 1.2rem;text-align:center;display:none;width:100%;}
+.cw-result.show{display:block;}
+.cw-result-title{font-family:'Bebas Neue',sans-serif;font-size:1.6rem;letter-spacing:.06em;color:var(--white);margin-bottom:.3rem;}
+.cw-result-sub{font-size:.85rem;color:var(--fog);line-height:1.6;}
+
+/* CONFETTI */
+.confetti-piece{position:fixed;top:-20px;animation:confettiFall linear forwards;z-index:9999;}
+@keyframes confettiFall{to{transform:translateY(110vh) rotate(720deg);opacity:0;}}
+
+@media(max-width:520px){
+  .options-grid{grid-template-columns:1fr;}
+  .welcome-title{font-size:clamp(3rem,14vw,5rem);}
+  .cw-cell{width:26px;height:26px;}
+  .cell-input{font-size:.85rem;}
+}
+</style>
+</head>
+<body>
+
+<!-- QUIT MODAL -->
+<div class="modal-overlay" id="quit-modal">
+  <div class="modal-box">
+    <div class="modal-icon"></div>
+    <div class="modal-title">Leave the Trail?</div>
+    <p class="modal-msg">Your progress will be lost. The jungle never forgets, but you'll have to start from scratch.</p>
+    <div class="modal-btns">
+      <button class="modal-btn-cancel" onclick="closeQuitModal()">Stay & Hunt</button>
+      <button class="modal-btn-quit" onclick="quitConfirmed()">Leave</button>
+    </div>
+  </div>
+</div>
+
+<!-- HINT PICK MODAL -->
+<div class="hint-modal" id="hint-modal">
+  <div class="hint-modal-box">
+    <div class="hint-modal-icon">💡</div>
+    <div class="hint-modal-title">Pick a Cell</div>
+    <p class="hint-modal-msg">Click any unsolved cell on the grid to reveal that letter. Choose wisely — you only have <span id="hint-modal-count">3</span> hint(s) left!</p>
+    <button class="hint-modal-btn-cancel" onclick="cancelHint()">Cancel</button>
+  </div>
+</div>
+
+<!-- WELCOME -->
+<section class="screen active" id="screen-welcome">
+  <div class="welcome-badge"> GNA · Mammal Edition</div>
+  <div class="welcome-title">Wild<span>Spotter</span></div>
+ <p class="welcome-desc">Something moves through the undergrowth. Ten of Genting's rarest mammals are hiding in these frames. Can you identify them before time runs out? DON'T FORGET TO READ THE FACTS! A surprise round is waiting in the end.🤫</p>
+
+  <div class="stats-row">
+    <div class="stat"><div class="stat-n">10</div><div class="stat-l">Species</div></div>
+    <div class="stat"><div class="stat-n">5s</div><div class="stat-l">Per Round</div></div>
+    <div class="stat"><div class="stat-n">4</div><div class="stat-l">Choices</div></div>
+  </div>
+  <button class="btn-start" onclick="startGame()">Enter the Jungle →</button>
+</section>
+
+<!-- GAME -->
+<section class="screen" id="screen-game">
+  <header class="game-header">
+    <div class="hdr-logo"> WildSpotter</div>
+    <div class="hdr-progress">
+      <div class="progress-track"><div class="progress-fill" id="prog-fill"></div></div>
+      <span class="hdr-qcount" id="hdr-qcount">1 / 10</span>
+    </div>
+    <div class="hdr-score" id="hdr-score">0</div>
+    <div class="timer-wrap" id="timer-wrap">
+      <svg viewBox="0 0 44 44">
+        <circle class="t-bg" cx="22" cy="22" r="17"/>
+        <circle class="t-fg" id="t-arc" cx="22" cy="22" r="17"/>
+      </svg>
+      <div class="timer-num" id="t-num">5</div>
+    </div>
+    <button class="btn-quit" onclick="openQuitModal()">✕ Quit</button>
+  </header>
+  <div class="game-body">
+    <div>
+      <div class="q-eyebrow" id="q-eyebrow">Question 1 of 10</div>
+      <div class="q-text" id="q-text">🔍 What mammal is lurking here?</div>
+    </div>
+    <div class="img-wrapper">
+      <div class="img-area" id="img-area">
+        <div class="img-placeholder" id="img-placeholder-partial">
+          <svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="32" r="10" fill="currentColor"/><circle cx="14" cy="20" r="6" fill="currentColor"/><circle cx="24" cy="16" r="6" fill="currentColor"/><circle cx="34" cy="20" r="6" fill="currentColor"/></svg>
+          <span>Partial Image</span>
+        </div>
+        <img class="img-partial" id="img-partial" src="" alt="" style="display:none;"/>
+        <img class="img-full" id="img-full" src="" alt="" style="display:none;"/>
+        <div class="img-placeholder" id="img-placeholder-full" style="opacity:0;transition:opacity .5s;">
+          <svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="32" r="10" fill="currentColor"/><circle cx="14" cy="20" r="6" fill="currentColor"/><circle cx="24" cy="16" r="6" fill="currentColor"/><circle cx="34" cy="20" r="6" fill="currentColor"/></svg>
+          <span>Full Image</span>
+        </div>
+        <div class="img-tag" id="img-tag">● Hidden</div>
+        <div class="flash-overlay" id="flash-overlay"><div class="flash-label" id="flash-label"></div></div>
+      </div>
+    </div>
+    <div class="options-grid" id="options-grid"></div>
+    <div class="funfact" id="funfact">
+      <div class="ff-header" id="ff-header">🐾 Species Fact</div>
+      <div id="ff-text"></div>
+    </div>
+    <button class="btn-next" id="btn-next" onclick="nextQuestion()">Next Animal →</button>
+  </div>
+</section>
+
+<!-- CROSSWORD -->
+<section class="screen" id="screen-crossword">
+  <header class="game-header">
+    <div class="hdr-logo"> WildSpotter</div>
+    <div class="hdr-progress">
+      <div class="progress-track"><div class="progress-fill" style="width:100%"></div></div>
+      <span class="hdr-qcount"> Surprise Round</span>
+    </div>
+    <div class="hdr-score" id="cw-hdr-score">0</div>
+    <button class="btn-quit" onclick="openQuitModal()">✕ Quit</button>
+  </header>
+  <div class="cw-body">
+    <div class="cw-surprise">
+      <div class="cw-surprise-badge">🎉 Surprise Round Unlocked!</div>
+      <div class="cw-title">Jungle Crossword</div>
+      <div class="cw-sub">Use your species knowledge to fill the grid</div>
+    </div>
+    <div class="cw-grid-wrap"><div class="cw-grid" id="cw-grid"></div></div>
+    <div class="cw-actions">
+      <button class="cw-btn cw-btn-hint" id="cw-hint-btn" onclick="useHint()">💡 Use Hint</button>
+      <button class="cw-btn cw-btn-check" onclick="checkCrossword()">✓ Check Answers</button>
+      <button class="cw-btn cw-btn-done" onclick="finishCrossword()">Finish →</button>
+    </div>
+    <div class="hint-counter">Hints remaining: <span id="hint-count">3</span> / 3</div>
+    <div class="cw-result" id="cw-result">
+      <div class="cw-result-title" id="cw-result-title"></div>
+      <div class="cw-result-sub" id="cw-result-sub"></div>
+    </div>
+    <div class="cw-clues-wrap">
+      <div class="clue-section">
+        <div class="clue-dir-label">➡️ Across</div>
+        <div id="clues-across"></div>
+      </div>
+      <div class="clue-section">
+        <div class="clue-dir-label">⬇️ Down</div>
+        <div id="clues-down"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SCORE -->
+<section class="screen" id="screen-score">
+  <div class="score-inner">
+    <div class="sc-badge">Final Results · Mammal Tracker</div>
+    <div class="sc-emoji" id="sc-emoji">🏆</div>
+    <div class="sc-big" id="sc-big">0</div>
+    <div class="sc-pct" id="sc-pct">0%</div>
+    <div class="sc-sub" id="sc-sub">You identified 0 out of 10 mammals</div>
+    <div class="sc-title" id="sc-title">Tracker</div>
+    <p class="sc-msg" id="sc-msg">Keep exploring.</p>
+    <div class="bd-row">
+      <div class="bd-item"><div class="bd-num cor" id="bd-correct">0</div><div class="bd-label">Correct</div></div>
+      <div class="bd-item"><div class="bd-num wrg" id="bd-wrong">0</div><div class="bd-label">Missed</div></div>
+      <div class="bd-item"><div class="bd-num" id="bd-cw" style="color:var(--amber)">0</div><div class="bd-label">Crossword ✓</div></div>
+    </div>
+    <button class="btn-retry" onclick="restartGame()">Hunt Again →</button>
+  </div>
+</section>
+
+<script>
+/* ══ QUESTIONS ══ */
+var questions = [
+  {
+    partialImg:"mammals photos/slow_loris_part.png",fullImg:"mammals photos/slow_loris_full.jpg",
+    questionText:"🔍 What mammal is lurking here?",
+    options:["Common Tree Shrew","Slow Loris","Sunda Colugo","Philippine Tarsier"],correct:1,
+    funFactIcon:"🐾",funFact:"Slow Loris also named as Slowie may look cute and harmless, but slow lorises are one of the few venomous mammals in the world. They produce a toxin from glands near their elbows and spread it with their mouths when threatened. Their large eyes help them see in the dark, making them excellent nocturnal hunters of insects, tree sap, and small animals."
+  },
+  {
+    partialImg:"mammals photos/serow_part.png",fullImg:"mammals photos/serow_full.jpg",
+    questionText:"🔍 What mammal is lurking here?",
+    options:["Goral","Himalayan Tahr","Sambar Deer","Serow"],correct:3,
+    funFactIcon:"🐾",funFact:"The Serow also named as Yang-Yang belongs to a secretive mountain-dwelling species often called the ghost of the forest because it is rarely seen by people. Despite their goat-like appearance, serows are incredibly agile and can climb steep rocky slopes with ease. They usually live alone and rely on their keen senses to avoid predators."
+  },
+  {
+    partialImg:"mammals photos/black_panther_part.png",fullImg:"mammals photos/black_panther_full.jpg",
+    questionText:"🔍 What mammal is lurking here?",
+    options:["Marbled Cat","Leopard Cat","Sunda Clouded Leopard","Black Panther"],correct:3,
+    funFactIcon:"🐾",funFact:"A Black Panther called Charlie, GNA's famous black panther, is actually a melanistic leopard—a leopard with an excess of dark pigment in its fur. Although they appear completely black, their leopard spots can still be seen under certain lighting. Camera-trap sightings of Charlie show that Genting's forests still provide suitable habitat for top predators, which is a strong sign of a healthy ecosystem. Black panthers are highly elusive and can travel several kilometres in a single night while patrolling their territory."
+  },
+  {
+    partialImg:"mammals photos/flying_squirrel_part.png",fullImg:"mammals photos/flying_squirrel_full.png",
+    questionText:"🔍 What mammal is lurking here?",
+    options:["Flying Squirrel","Plantain Squirrel","Giant Tree Shrew","Bamboo Rat"],correct:0,
+    funFactIcon:"🐾",funFact:"Flying squirrels do not truly fly like birds. Instead, they glide through the forest using a stretchy membrane between their limbs called a patagium. Some species can glide over 100 metres in a single leap, allowing them to move between trees without touching the ground where predators may be waiting."
+  },
+  {
+    partialImg:"mammals photos/small-toothed_palm_civet_part.png",fullImg:"mammals photos/small-toothed_palm_civet_full.jpg",
+    questionText:"🔍 What mammal is lurking here?",
+    options:["Binturong","Common Palm Civet","Small-toothed Palm Civet","Bamboo Rat"],correct:2,
+    funFactIcon:"🐾",funFact:"The small-toothed palm civet is one of Southeast Asia's least-studied mammals. Unlike many civets, it feeds heavily on insects and other small creatures found in the forest canopy. Because it is active mainly at night and spends much of its time in trees, spotting one in the wild is considered quite special."
+  },
+  {
+    partialImg:"mammals photos/binturong_part.png",fullImg:"mammals photos/binturong_full.jpg",
+    questionText:"🔍 What mammal is lurking here?",
+    options:["Small-toothed Palm Civet","Binturong","Common Palm Civet","Bamboo Rat"],correct:1,
+    funFactIcon:"🐾",funFact:"Often called the Bearcat, the binturong is actually neither a bear nor a cat. One of its most unusual features is its scent, which many people say smells like buttered popcorn. This smell comes from a chemical in its urine that helps the animal communicate and mark its territory in the rainforest."
+  },
+  {
+    partialImg:"mammals photos/malayan_tiger_part.png",fullImg:"mammals photos/malayan_tiger_full.jpg",
+    questionText:"🔍 What mammal is lurking here?",
+    options:["Leopard","Leopard Cat","Sunda Clouded Leopard","Malayan Tiger"],correct:3,
+    funFactIcon:"🐾",funFact:"Malayan Tiger named Elsie became part of GNA's wildlife story when reports suggested a Malayan tiger had been seen in the area. To investigate, camera traps were installed, but instead of capturing a tiger, they recorded footage of Charlie the black panther. The Malayan tiger is one of the world's rarest big cats, with fewer than 150 individuals believed to remain in the wild, making every possible sighting important for conservation efforts."
+  },
+  {
+    partialImg:"mammals photos/wild_boar_part.png",fullImg:"mammals photos/wild_boar_full.jpg",
+    questionText:"🔍 What mammal is lurking here?",
+    options:["Wild Boar","Sambar Deer","Serow","Bamboo Rat"],correct:0,
+    funFactIcon:"🐾",funFact:"Wild boars play an important role in forest ecosystems. As they search for food, they dig and turn over soil, helping to spread seeds and recycle nutrients. Their powerful sense of smell allows them to locate roots, fruits, insects, and even food hidden beneath the ground."
+  },
+  {
+    partialImg:"mammals photos/malayan_tapir_part.png",fullImg:"mammals photos/malayan_tapir_full.jpg",
+    questionText:"🔍 What mammal is lurking here?",
+    options:["Mountain Tapir","Sun Bear","Sambar Deer","Malayan Tapir"],correct:3,
+    funFactIcon:"🐾",funFact:"The Malayan tapir's distinctive black-and-white coloration acts as natural camouflage. In the dim light of the rainforest, its unusual colour pattern breaks up its body outline, making it surprisingly difficult for predators to spot. Despite their size, tapirs are excellent swimmers and often use rivers and streams to travel through the forest."
+  },
+  {
+    partialImg:"mammals photos/surili_part.png",fullImg:"mammals photos/surili_full.jpg",
+    questionText:"🔍 What mammal is lurking here?",
+    options:["Dusky Leaf Monkey","Surili","Silvered Langur","Long-tailed Macaque"],correct:1,
+    funFactIcon:"🐾",funFact:"Surilis are shy, tree-dwelling monkeys that spend most of their lives high in the forest canopy. Their diet consists mainly of young leaves, fruits, flowers, and shoots. Unlike many monkeys, surilis have a specialized stomach that helps them digest tough plant material, allowing them to thrive on a leaf-rich diet that many other animals cannot easily process."
+  }
+];
+
+/* ══ CROSSWORD DATA ══
+   Grid (12 rows × 12 cols) — zero conflicts verified:
+
+   Row  0: . . . . . . . . . . S . .
+   Row  1: . . . . T A P I R . E . T
+   Row  2: . . . . . . A . . . R . I
+   Row  3: . . . . B I N T U R O N G
+   Row  4: . . . . . . T . . . W . E
+   Row  5: . . . . . . H . . . . . R
+   Row  6: . . . . . . E . . . . . .
+   Row  7: S L O W L O R I S . . . .
+   Row  8: . . . . . . . . U . . . .
+   Row  9: . . . . . . . . R . . . .
+   Row 10: . . . . . . . . I . . . .
+   Row 11: . . . . . . . . L . . . .
+   Row 12: . . . . . . . . I . . . .
+
+   Intersections (all verified ✓):
+   TAPIR  P(1,6) = PANTHER  P(1,6)
+   PANTHER N(3,6) = BINTURONG N(3,6)
+   SEROW  O(3,10) = BINTURONG O(3,10)
+   BINTURONG G(3,12) = TIGER  G(3,12)
+   PANTHER R(7,6) = SLOWLORIS R(7,6)
+   SLOWLORIS S(7,8) = SURILI  S(7,8)
+══ */
+var CW_ROWS = 13, CW_COLS = 13;
+
+var cwWords = [
+  { id:'tapir',     word:'TAPIR',     dir:'H', r:1, c:4,  num:1,
+    clue:"This large mammal uses its striking black-and-white coat as rainforest camouflage and is a surprisingly strong swimmer." },
+  { id:'serow',     word:'SEROW',     dir:'V', r:0, c:10,  num:2,
+    clue:"Called the 'ghost of the forest', this solitary goat-like creature is rarely seen and clings to steep rocky slopes." },
+  { id:'panther',   word:'PANTHER',   dir:'V', r:1, c:6,  num:3,
+    clue:"GNA's Charlie is this melanistic big cat — its classic spots are still visible under certain lighting." },
+  { id:'binturong', word:'BINTURONG', dir:'H', r:3, c:4,  num:4,
+    clue:"Known as the Bearcat, this creature smells remarkably like buttered popcorn thanks to a chemical in its urine." },
+  { id:'tiger',     word:'TIGER',     dir:'V', r:1, c:12, num:5,
+    clue:"Fewer than 150 of this critically endangered Malayan big cat survive. GNA set camera traps hoping to spot one named Elsie." },
+  { id:'slowloris', word:'SLOWLORIS', dir:'H', r:7, c:0,  num:6,
+    clue:"Cute but deadly — 'Slowie' is one of the only venomous mammals, secreting toxin from glands near its elbows." },
+  { id:'surili',    word:'SURILI',    dir:'V', r:7, c:8,  num:7,
+    clue:"This shy canopy monkey has a specialised stomach to break down tough young leaves most animals cannot digest." }
+];
+
+/* ══ GAME STATE ══ */
+var TIMER_SECS = 5, CIRCUMFERENCE = 107;
+var currentQ = 0, score = 0, correct = 0, timerInt = null;
+var timeLeft = TIMER_SECS, hasAnswered = false;
+var cwCorrect = 0, hintsLeft = 3;
+var cwWordsSolved = {}, cwInputs = {}, cwCellData = [];
+var activeWordId = null, currentScreen = 'welcome';
+var hintPickMode = false;
+
+/* ══ SCREENS ══ */
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('active');});
+  document.getElementById(id).classList.add('active');
+  currentScreen = id;
+}
+
+/* ══ QUIT MODAL ══ */
+function openQuitModal(){
+  if(timerInt) clearInterval(timerInt);
+  document.getElementById('quit-modal').classList.add('show');
+}
+function closeQuitModal(){
+  document.getElementById('quit-modal').classList.remove('show');
+  if(currentScreen==='screen-game' && !hasAnswered){
+    timerInt = setInterval(function(){
+      timeLeft--;
+      updateTimerUI(timeLeft);
+      if(timeLeft<=2) document.getElementById('timer-wrap').classList.add('timer-danger');
+      if(timeLeft<=0){clearInterval(timerInt);if(!hasAnswered)handleAnswer(null);}
+    },1000);
+  }
+}
+function quitConfirmed(){
+  document.getElementById('quit-modal').classList.remove('show');
+  clearInterval(timerInt);
+  cancelHint();
+  showScreen('screen-welcome');
+}
+
+/* ══ GAME FLOW ══ */
+function startGame(){
+  currentQ=0;score=0;correct=0;cwCorrect=0;hintsLeft=3;
+  showScreen('screen-game');
+  loadQuestion();
+}
+function restartGame(){ showScreen('screen-welcome'); }
+
+/* ══ QUIZ ENGINE ══ */
+function applyImages(q){
+  var ip=document.getElementById('img-partial'),
+      ifu=document.getElementById('img-full'),
+      php=document.getElementById('img-placeholder-partial'),
+      phf=document.getElementById('img-placeholder-full');
+  if(q.partialImg){ip.src=q.partialImg;ip.style.display='block';php.style.display='none';}
+  else{ip.src='';ip.style.display='none';php.style.display='flex';}
+  if(q.fullImg){ifu.src=q.fullImg;ifu.style.display='block';phf.style.display='none';}
+  else{ifu.src='';ifu.style.display='none';}
+}
+function loadQuestion(){
+  hasAnswered=false;
+  var q=questions[currentQ], total=questions.length;
+  document.getElementById('prog-fill').style.width=((currentQ/total)*100)+'%';
+  document.getElementById('hdr-qcount').textContent=(currentQ+1)+' / '+total;
+  document.getElementById('hdr-score').textContent=score;
+  document.getElementById('q-eyebrow').textContent='Question '+(currentQ+1)+' of '+total;
+  document.getElementById('q-text').textContent=q.questionText;
+  var ia=document.getElementById('img-area');
+  ia.classList.add('no-anim');ia.classList.remove('revealed');
+  void ia.offsetWidth;ia.classList.remove('no-anim');
+  applyImages(q);
+  document.getElementById('img-tag').style.opacity='1';
+  document.getElementById('img-placeholder-full').style.opacity='0';
+  var fo=document.getElementById('flash-overlay');
+  fo.classList.remove('show');
+  document.getElementById('flash-label').className='flash-label';
+  document.getElementById('flash-label').textContent='';
+  var grid=document.getElementById('options-grid');
+  grid.innerHTML='';
+  ['A','B','C','D'].forEach(function(l,i){
+    var btn=document.createElement('button');
+    btn.className='opt-btn';
+    btn.innerHTML='<span class="opt-letter">'+l+'</span>'+q.options[i];
+    btn.onclick=function(){handleAnswer(i);};
+    grid.appendChild(btn);
+  });
+  document.getElementById('ff-text').textContent=q.funFact;
+  document.getElementById('ff-header').textContent=q.funFactIcon+' Species Fact';
+  document.getElementById('funfact').classList.remove('show');
+  document.getElementById('btn-next').classList.remove('show');
+  startTimer();
+}
+function startTimer(){
+  timeLeft=TIMER_SECS;
+  updateTimerUI(timeLeft);
+  document.getElementById('timer-wrap').classList.remove('timer-danger');
+  clearInterval(timerInt);
+  timerInt=setInterval(function(){
+    timeLeft--;
+    updateTimerUI(timeLeft);
+    if(timeLeft<=2) document.getElementById('timer-wrap').classList.add('timer-danger');
+    if(timeLeft<=0){clearInterval(timerInt);if(!hasAnswered)handleAnswer(null);}
+  },1000);
+}
+function updateTimerUI(t){
+  var off=CIRCUMFERENCE-(Math.max(t,0)/TIMER_SECS)*CIRCUMFERENCE;
+  document.getElementById('t-arc').style.strokeDashoffset=off;
+  document.getElementById('t-num').textContent=Math.max(t,0);
+}
+function handleAnswer(selected){
+  if(hasAnswered) return;
+  hasAnswered=true;clearInterval(timerInt);
+  var q=questions[currentQ];
+  var btns=document.querySelectorAll('.opt-btn');
+  btns.forEach(function(b){b.disabled=true;});
+  var isCorrect=(selected===q.correct), isTimeout=(selected===null);
+  if(isCorrect){score++;correct++;document.getElementById('hdr-score').textContent=score;}
+  btns.forEach(function(b,i){
+    if(i===q.correct) b.classList.add('correct');
+    if(selected!==null && i===selected && i!==q.correct) b.classList.add('wrong');
+  });
+  revealImage(isCorrect,isTimeout);
+  setTimeout(function(){
+    document.getElementById('funfact').classList.add('show');
+    document.getElementById('btn-next').classList.add('show');
+  },700);
+}
+function revealImage(isCorrect,isTimeout){
+  setTimeout(function(){
+    var ia=document.getElementById('img-area');
+    ia.classList.add('revealed');
+    document.getElementById('img-tag').style.opacity='0';
+    var q=questions[currentQ];
+    if(!q.fullImg){
+      document.getElementById('img-placeholder-full').style.opacity='1';
+      document.getElementById('img-placeholder-partial').style.opacity='0';
+    }
+    var fl=document.getElementById('flash-label'),fo=document.getElementById('flash-overlay');
+    if(isTimeout){fl.className='flash-label timeout';fl.textContent="⏰ TIME'S UP!";}
+    else if(isCorrect){fl.className='flash-label correct';fl.textContent='✅ CORRECT!';}
+    else{fl.className='flash-label wrong';fl.textContent='❌ MISSED!';}
+    fo.classList.add('show');
+    setTimeout(function(){fo.classList.remove('show');},1600);
+  },250);
+}
+function nextQuestion(){
+  currentQ++;
+  if(currentQ>=questions.length){ showScreen('screen-crossword'); initCrossword(); }
+  else loadQuestion();
+}
+
+/* ══ CROSSWORD ENGINE ══ */
+function initCrossword(){
+  document.getElementById('cw-hdr-score').textContent=score;
+  hintsLeft=3;
+  document.getElementById('hint-count').textContent='3';
+  document.getElementById('hint-modal-count').textContent='3';
+  document.getElementById('cw-hint-btn').disabled=false;
+  document.getElementById('cw-result').classList.remove('show');
+  cwWordsSolved={};cwInputs={};activeWordId=null;hintPickMode=false;
+
+  cwCellData=[];
+  for(var r=0;r<CW_ROWS;r++){
+    cwCellData[r]=[];
+    for(var c=0;c<CW_COLS;c++) cwCellData[r][c]={active:false,answer:'',num:0,wordIds:[]};
+  }
+  cwWords.forEach(function(w){
+    for(var i=0;i<w.word.length;i++){
+      var rr=w.dir==='H'?w.r:w.r+i, cc=w.dir==='H'?w.c+i:w.c;
+      cwCellData[rr][cc].active=true;
+      cwCellData[rr][cc].answer=w.word[i];
+      if(cwCellData[rr][cc].wordIds.indexOf(w.id)===-1) cwCellData[rr][cc].wordIds.push(w.id);
+    }
+    cwCellData[w.r][w.c].num=w.num;
+  });
+
+  var gridEl=document.getElementById('cw-grid');
+  gridEl.style.gridTemplateColumns='repeat('+CW_COLS+', 36px)';
+  gridEl.innerHTML='';
+  for(var r=0;r<CW_ROWS;r++){
+    for(var c=0;c<CW_COLS;c++){
+      var cell=cwCellData[r][c];
+      var div=document.createElement('div');
+      div.className='cw-cell '+(cell.active?'active':'empty');
+      div.dataset.r=r; div.dataset.c=c;
+      if(cell.active){
+        if(cell.num>0){
+          var numSpan=document.createElement('span');
+          numSpan.className='cell-num';
+          numSpan.textContent=cell.num;
+          div.appendChild(numSpan);
+        }
+        var inp=document.createElement('input');
+        inp.type='text';inp.maxLength=1;
+        inp.className='cell-input';
+        inp.dataset.r=r;inp.dataset.c=c;
+        inp.addEventListener('focus',function(e){
+          if(hintPickMode){ e.target.blur(); return; }
+          onCellFocus(e.target);
+        });
+        inp.addEventListener('input',function(e){onCellInput(e.target);});
+        inp.addEventListener('keydown',function(e){onCellKeydown(e);});
+        div.appendChild(inp);
+        /* Cell-level click for hint picking */
+        div.addEventListener('click',function(e){
+          if(!hintPickMode) return;
+          var r=parseInt(this.dataset.r), c=parseInt(this.dataset.c);
+          revealHintCell(r,c);
+        }.bind(div));
+        cwInputs[r+','+c]=inp;
+      }
+      gridEl.appendChild(div);
+    }
+  }
+  renderClues();
+}
+
+function renderClues(){
+  var acEl=document.getElementById('clues-across'),dwEl=document.getElementById('clues-down');
+  acEl.innerHTML='';dwEl.innerHTML='';
+  cwWords.forEach(function(w){
+    var div=document.createElement('div');
+    div.className='clue-item';div.dataset.wordId=w.id;
+    div.innerHTML='<span class="clue-num">'+w.num+'</span>'+w.clue;
+    div.onclick=function(){
+      if(hintPickMode) return;
+      highlightWord(w.id);
+    };
+    (w.dir==='H'?acEl:dwEl).appendChild(div);
+  });
+}
+
+function highlightWord(wordId){
+  if(hintPickMode) return;
+  activeWordId=wordId;
+  Object.values(cwInputs).forEach(function(inp){
+    var cell=inp.parentElement;
+    if(!cell.classList.contains('correct-cell')) cell.classList.remove('highlighted');
+  });
+  var w=cwWords.find(function(x){return x.id===wordId;});
+  if(!w) return;
+  for(var i=0;i<w.word.length;i++){
+    var rr=w.dir==='H'?w.r:w.r+i, cc=w.dir==='H'?w.c+i:w.c;
+    var inp=cwInputs[rr+','+cc];
+    if(inp && !inp.parentElement.classList.contains('correct-cell'))
+      inp.parentElement.classList.add('highlighted');
+  }
+  document.querySelectorAll('.clue-item').forEach(function(el){
+    el.classList.toggle('active-clue',el.dataset.wordId===wordId);
+  });
+  for(var i=0;i<w.word.length;i++){
+    var rr=w.dir==='H'?w.r:w.r+i, cc=w.dir==='H'?w.c+i:w.c;
+    var inp=cwInputs[rr+','+cc];
+    if(inp && !inp.value && !inp.classList.contains('confirmed')){inp.focus();return;}
+  }
+  var fi=cwInputs[w.r+','+w.c];
+  if(fi) fi.focus();
+}
+
+function onCellFocus(inp){
+  var r=parseInt(inp.dataset.r), c=parseInt(inp.dataset.c);
+  var cell=cwCellData[r][c];
+  if(cell.wordIds.length>0){
+    if(activeWordId && cell.wordIds.indexOf(activeWordId)!==-1) return;
+    highlightWord(cell.wordIds[0]);
+  }
+}
+function onCellInput(inp){
+  if(hintPickMode) return;
+  var val=inp.value.toUpperCase().replace(/[^A-Z]/g,'');
+  inp.value=val?val[val.length-1]:'';
+  if(inp.value) advanceCursor(inp);
+}
+function onCellKeydown(e){
+  if(hintPickMode) return;
+  var inp=e.target;
+  var r=parseInt(inp.dataset.r), c=parseInt(inp.dataset.c);
+  if(e.key==='Backspace'&&!inp.value) retreatCursor(inp);
+  if(e.key==='ArrowRight') moveFocus(r,c+1,e);
+  if(e.key==='ArrowLeft')  moveFocus(r,c-1,e);
+  if(e.key==='ArrowDown')  moveFocus(r+1,c,e);
+  if(e.key==='ArrowUp')    moveFocus(r-1,c,e);
+  if(e.key==='Tab'){e.preventDefault();cycleWord(e.shiftKey?-1:1);}
+}
+function moveFocus(r,c,e){
+  var k=r+','+c;
+  if(cwInputs[k]){e.preventDefault();cwInputs[k].focus();}
+}
+function advanceCursor(inp){
+  if(!activeWordId) return;
+  var w=cwWords.find(function(x){return x.id===activeWordId;});
+  if(!w) return;
+  var r=parseInt(inp.dataset.r), c=parseInt(inp.dataset.c);
+  var nr=w.dir==='H'?r:r+1, nc=w.dir==='H'?c+1:c;
+  var k=nr+','+nc;
+  if(cwInputs[k]&&!cwInputs[k].classList.contains('confirmed')) cwInputs[k].focus();
+}
+function retreatCursor(inp){
+  if(!activeWordId) return;
+  var w=cwWords.find(function(x){return x.id===activeWordId;});
+  if(!w) return;
+  var r=parseInt(inp.dataset.r), c=parseInt(inp.dataset.c);
+  var pr=w.dir==='H'?r:r-1, pc=w.dir==='H'?c-1:c;
+  var k=pr+','+pc;
+  if(cwInputs[k]&&!cwInputs[k].classList.contains('confirmed')){
+    cwInputs[k].focus(); cwInputs[k].value='';
+  }
+}
+function cycleWord(dir){
+  var idx=cwWords.findIndex(function(w){return w.id===activeWordId;});
+  highlightWord(cwWords[(idx+dir+cwWords.length)%cwWords.length].id);
+}
+
+/* ══ HINT: PICK-A-CELL MODE ══ */
+function useHint(){
+  if(hintsLeft<=0) return;
+  /* Show instruction modal, then enter pick mode */
+  document.getElementById('hint-modal-count').textContent=hintsLeft;
+  document.getElementById('hint-modal').classList.add('show');
+}
+
+function enterHintPickMode(){
+  hintPickMode=true;
+  document.getElementById('hint-modal').classList.remove('show');
+  /* Highlight all unsolved, unfilled / wrong cells */
+  Object.keys(cwInputs).forEach(function(key){
+    var inp=cwInputs[key];
+    if(!inp.classList.contains('confirmed')){
+      inp.parentElement.classList.add('hint-pending');
+    }
+  });
+  /* Remove normal word highlighting */
+  Object.values(cwInputs).forEach(function(inp){
+    inp.parentElement.classList.remove('highlighted');
+  });
+  document.querySelectorAll('.clue-item').forEach(function(el){el.classList.remove('active-clue');});
+}
+
+function cancelHint(){
+  if(!hintPickMode) {
+    document.getElementById('hint-modal').classList.remove('show');
+    return;
+  }
+  hintPickMode=false;
+  document.getElementById('hint-modal').classList.remove('show');
+  Object.values(cwInputs).forEach(function(inp){
+    inp.parentElement.classList.remove('hint-pending');
+  });
+}
+
+/* Called when user clicks a cell while in hint-pick mode */
+function revealHintCell(r,c){
+  if(!hintPickMode) return;
+  var key=r+','+c;
+  var inp=cwInputs[key];
+  if(!inp || inp.classList.contains('confirmed')) return;
+
+  /* Reveal the correct letter */
+  inp.value=cwCellData[r][c].answer;
+  inp.classList.add('hint-fill');
+
+  /* Exit pick mode */
+  hintPickMode=false;
+  Object.values(cwInputs).forEach(function(i){ i.parentElement.classList.remove('hint-pending'); });
+
+  /* Deduct hint */
+  hintsLeft--;
+  document.getElementById('hint-count').textContent=hintsLeft;
+  document.getElementById('hint-modal-count').textContent=hintsLeft;
+  if(hintsLeft<=0) document.getElementById('cw-hint-btn').disabled=true;
+
+  /* Check if the word this cell belongs to is now complete */
+  cwCellData[r][c].wordIds.forEach(function(wid){
+    if(cwWordsSolved[wid]) return;
+    var w=cwWords.find(function(x){return x.id===wid;});
+    if(!w) return;
+    var allOk=true;
+    for(var i=0;i<w.word.length;i++){
+      var rr=w.dir==='H'?w.r:w.r+i, cc=w.dir==='H'?w.c+i:w.c;
+      var ci=cwInputs[rr+','+cc];
+      if(!ci || ci.value.toUpperCase()!==w.word[i]){allOk=false;break;}
+    }
+    if(allOk) markWordSolved(w);
+  });
+}
+
+function markWordSolved(w){
+  cwWordsSolved[w.id]=true;
+  for(var i=0;i<w.word.length;i++){
+    var rr=w.dir==='H'?w.r:w.r+i, cc=w.dir==='H'?w.c+i:w.c;
+    var inp=cwInputs[rr+','+cc];
+    if(inp){inp.classList.add('confirmed');inp.parentElement.classList.add('correct-cell');inp.parentElement.classList.remove('highlighted');inp.readOnly=true;}
+  }
+  document.querySelectorAll('.clue-item').forEach(function(el){
+    if(el.dataset.wordId===w.id) el.classList.add('done-clue');
+  });
+}
+
+/* Override the hint-modal confirm button to enter pick mode */
+document.addEventListener('DOMContentLoaded', function(){
+  var hintBox = document.querySelector('.hint-modal-box');
+  var confirmBtn = document.createElement('button');
+  confirmBtn.className='cw-btn cw-btn-check';
+  confirmBtn.style.cssText='margin-top:.75rem;margin-left:.5rem;font-size:1rem;padding:.5rem 1.2rem;';
+  confirmBtn.textContent='Pick a Cell →';
+  confirmBtn.onclick=enterHintPickMode;
+  hintBox.appendChild(confirmBtn);
+});
+
+function checkCrossword(){
+  cwCorrect=0;
+  cwWords.forEach(function(w){
+    if(cwWordsSolved[w.id]){cwCorrect++;return;}
+    var allOk=true;
+    for(var i=0;i<w.word.length;i++){
+      var rr=w.dir==='H'?w.r:w.r+i, cc=w.dir==='H'?w.c+i:w.c;
+      var inp=cwInputs[rr+','+cc];
+      if(!inp||inp.value.toUpperCase()!==w.word[i]){allOk=false;break;}
+    }
+    if(allOk) markWordSolved(w);
+    if(cwWordsSolved[w.id]) cwCorrect++;
+  });
+  var total=cwWords.length;
+  var resEl=document.getElementById('cw-result');
+  resEl.classList.add('show');
+  if(cwCorrect===total){
+    document.getElementById('cw-result-title').textContent='🏆 Crossword Complete!';
+    document.getElementById('cw-result-sub').textContent='All '+total+' words solved. The jungle holds no secrets from you!';
+    launchConfetti();
+  } else {
+    document.getElementById('cw-result-title').textContent=cwCorrect+' / '+total+' Words Correct';
+    document.getElementById('cw-result-sub').textContent='Some animals are still hiding. Fix wrong letters and check again!';
+  }
+}
+
+function finishCrossword(){
+  cancelHint();
+  checkCrossword();
+  setTimeout(showScore,600);
+}
+
+/* ══ SCORE ══ */
+function showScore(){
+  showScreen('screen-score');
+  var total=questions.length, pct=Math.round((score/total)*100), wrong=total-correct;
+  document.getElementById('sc-big').textContent=score;
+  document.getElementById('sc-pct').textContent=pct+'%';
+  document.getElementById('sc-sub').textContent='You identified '+score+' out of '+total+' mammals';
+  document.getElementById('bd-correct').textContent=correct;
+  document.getElementById('bd-wrong').textContent=wrong;
+  document.getElementById('bd-cw').textContent=cwCorrect+' / '+cwWords.length;
+  var emoji,title,msg;
+  if(pct===100){emoji='🦁';title='Apex Tracker!';msg="Flawless. Every mammal unmasked. The jungle holds no secrets from you — you're ready to lead the GNA wildlife trail yourself.";}
+  else if(pct>=80){emoji='🐆';title='Sharp-Eyed Hunter!';msg='Outstanding fieldwork. Your eye for wildlife rivals a seasoned naturalist. Almost nothing slips through the undergrowth undetected.';}
+  else if(pct>=60){emoji='🦡';title='Trail Scout!';msg="Solid instincts out there. A few more nights in the field and you'll be spotting mammals before they even notice you.";}
+  else if(pct>=40){emoji='🦔';title='Forest Wanderer!';msg="Good effort — the jungle is vast and its mammals are cryptic. Keep watching and listening; they'll reveal themselves.";}
+  else{emoji='🐾';title='First Footstep!';msg='Every tracker starts somewhere. Head back out on the GNA trails and these creatures will start to feel familiar.';}
+  document.getElementById('sc-emoji').textContent=emoji;
+  document.getElementById('sc-title').textContent=title;
+  document.getElementById('sc-msg').textContent=msg;
+  if(pct>=60||cwCorrect>=4) launchConfetti();
+}
+
+function launchConfetti(){
+  var colors=['#c97b1a','#d94f2a','#3b2a10','#8fba3c','#a8b89a','#ede8dd'];
+  for(var i=0;i<70;i++){
+    (function(d){
+      setTimeout(function(){
+        var el=document.createElement('div');
+        el.className='confetti-piece';
+        el.style.left=(Math.random()*100)+'vw';
+        el.style.background=colors[Math.floor(Math.random()*colors.length)];
+        el.style.width=(Math.random()*8+6)+'px';
+        el.style.height=(Math.random()*8+6)+'px';
+        el.style.borderRadius=Math.random()>.5?'50%':'2px';
+        el.style.animationDuration=(Math.random()*2+2)+'s';
+        document.body.appendChild(el);
+        setTimeout(function(){el.remove();},4500);
+      },d);
+    })(i*45);
+  }
+}
+</script>
+</body>
+</html>
